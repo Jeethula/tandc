@@ -1,106 +1,26 @@
 <!doctype html>
-<html lang="en" class="scroll-smooth">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛡️</text></svg>" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    
-    <!-- Primary Meta Tags -->
-    <title>T&C Clarity AI — Stop Blindly Signing Away Your Rights | Privacy-First ToS Scanner</title>
-    <meta name="title" content="T&C Clarity AI — Stop Blindly Signing Away Your Rights | Privacy-First ToS Scanner" />
-    <meta name="description" content="Never blindly accept Terms & Conditions again. T&C Clarity AI instantly scans 50-page legal contracts in 3 seconds, exposing hidden arbitration traps, data sales, and stealth billing. 100% Client-Side BYOK & Local LLM privacy." />
-    <meta name="keywords" content="terms of service summarizer, privacy policy scanner, chrome extension, BYOK AI, local LLM, legal contract TLDR, privacy first, Gemini 2.0 Flash, terms and conditions red flag detector, anti dark patterns" />
-    <meta name="author" content="T&C Clarity Open Source Team" />
-    <meta name="robots" content="index, follow" />
-    <meta name="theme-color" content="#070B14" />
-
-    <!-- Open Graph / Facebook -->
-    <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://tc-clarity.app/" />
-    <meta property="og:title" content="T&C Clarity AI — Know What You Sign Before You Agree" />
-    <meta property="og:description" content="AI-powered 3-second contract risk scanner for Chrome. BYOK, Local LLM, zero-telemetry, and automatic predatory clause detection." />
-    <meta property="og:image" content="https://tc-clarity.app/og-banner.png" />
-
-    <!-- Twitter -->
-    <meta property="twitter:card" content="summary_large_image" />
-    <meta property="twitter:url" content="https://tc-clarity.app/" />
-    <meta property="twitter:title" content="T&C Clarity AI — Stop Blindly Signing Away Your Rights" />
-    <meta property="twitter:description" content="Instant plain-English summaries & predatory clause alerts for Terms of Service and Privacy Policies. 100% private." />
-    <meta property="twitter:image" content="https://tc-clarity.app/og-banner.png" />
-
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
-
-    <!-- Structured Data (Schema.org JSON-LD) -->
-    <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@graph": [
-        {
-          "@type": "SoftwareApplication",
-          "name": "T&C Clarity AI",
-          "operatingSystem": "Google Chrome, Chromium, Brave, Edge",
-          "applicationCategory": "BrowserExtension",
-          "description": "Privacy-first Chrome extension that automatically detects and summarizes Terms of Service and Privacy Policies in 3 seconds using Google Gemini or Local LLMs.",
-          "offers": {
-            "@type": "Offer",
-            "price": "0.00",
-            "priceCurrency": "USD"
-          },
-          "aggregateRating": {
-            "@type": "AggregateRating",
-            "ratingValue": "4.95",
-            "ratingCount": "1280",
-            "bestRating": "5"
-          },
-          "featureList": [
-            "Automatic ToS & Privacy Policy Detection",
-            "3-Second Risk Score Calculation (Low/Medium/High)",
-            "Buried Predatory Clauses & Trap Alerts",
-            "Bring Your Own Key (BYOK) for Gemini 2.0 Flash / Pro",
-            "Local LLM / Ollama Offline Support",
-            "Map-Reduce for 50+ Page Complex EULAs",
-            "Chrome Side Panel Integration",
-            "100% Client-Side Zero Server Logs"
-          ]
-        },
-        {
-          "@type": "FAQPage",
-          "mainEntity": [
-            {
-              "@type": "Question",
-              "name": "Why is blindly accepting Terms and Conditions dangerous?",
-              "acceptedAnswer": {
-                "@type": "Answer",
-                "text": "Most modern Terms of Service contain forced arbitration clauses that revoke your right to sue or join class-actions, grant the company perpetual rights to use and train AI on your uploaded content, allow sharing your personal data with thousands of brokers, and permit unexpected subscription renewals without advance warning."
-              }
-            },
-            {
-              "@type": "Question",
-              "name": "How does T&C Clarity protect my privacy?",
-              "acceptedAnswer": {
-                "@type": "Answer",
-                "text": "T&C Clarity operates on a strict zero-telemetry architecture. It uses a Bring Your Own Key (BYOK) model or local offline LLMs (via Ollama or WebGPU). Your legal text is sent directly from your browser to Google Gemini or processed locally on your machine. We run zero intermediary servers and log zero data."
-              }
-            },
-            {
-              "@type": "Question",
-              "name": "Is T&C Clarity really 100% free to use?",
-              "acceptedAnswer": {
-                "@type": "Answer",
-                "text": "Yes! T&C Clarity is 100% free and open-source (MIT licensed). You can use your free Google Gemini API key (which includes 15 free requests per minute) or connect a local LLM completely free forever."
-              }
-            }
-          ]
-        }
-      ]
-    }
-    </script>
-  </head>
-  <body class="bg-[#070B14] text-slate-100 selection:bg-blue-500 selection:text-white antialiased overflow-x-hidden">
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
-</html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#155741">
+<title>T&C Clarity — Understand the terms before you agree</title>
+<meta name="description" content="A Chrome extension that helps you understand Terms and Privacy policies with short takeaways, source quotes, and your choice of local or cloud AI.">
+<link rel="icon" href="assets/icon-32.png" type="image/png"><link rel="stylesheet" href="styles.css"><script src="site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><div class="container nav"><a class="brand" href="/" aria-label="T&C Clarity home"><img src="assets/icon-48.png" width="40" height="40" alt=""><span>T&C Clarity</span></a><button class="menu-toggle" aria-expanded="false" aria-controls="navigation">Menu</button><nav id="navigation" aria-label="Main navigation"><a href="#how-it-works">How it works</a><a href="#inside">The reader</a><a href="#your-ai">Your AI</a><a href="/privacy">Privacy</a><a class="nav-cta" href="https://chromewebstore.google.com/detail/acdlbippapdgkeddmaabbgfgegahaopo" target="_blank" rel="noopener noreferrer">Chrome Web Store</a></nav></div></header>
+<main id="main">
+<section class="hero container">
+  <div class="hero-copy"><p class="eyebrow">A LITTLE CLARITY BEFORE “I AGREE”</p><h1>Read the fine print.<br><em>Keep the big picture.</em></h1><p class="intro">Know what deserves a closer look in a website’s Terms or Privacy Policy. A short takeaway helps you start; the original clauses help you decide.</p><div class="actions"><a class="button primary" href="https://chromewebstore.google.com/detail/acdlbippapdgkeddmaabbgfgegahaopo" target="_blank" rel="noopener noreferrer">Get T&C Clarity</a><a class="button secondary" href="#inside">See the reader</a></div><p class="hero-note">For Chrome and compatible Chromium browsers.<br>Choose and test your AI engine before the first review.</p><div class="release-note"><span>Latest source release · 1.3.3</span><a href="https://github.com/Jeethula/tandc/blob/main/CHANGELOG.md">View changelog</a></div><p class="availability">Screenshots show v1.3.3. The Chrome Web Store version may differ while an update is under review.</p></div>
+  <div class="hero-visual"><div class="visual-label">THE READER, AT A GLANCE</div><div class="capture"><img src="assets/01-understand-before-you-agree.jpg" width="1280" height="800" alt="Actual T&C Clarity quick review showing two concerns—restricted refunds and arbitration with an opt-out—and two useful protections, on sample terms."></div><div class="visual-caption"><span>Actual extension capture</span><span>Sample agreement</span></div><span class="visual-orbit" aria-hidden="true"></span></div>
+</section>
+<div class="topics"><div class="container"><span>Make room to check</span><span>Data use</span><span>Payments & refunds</span><span>Content rights</span><span>Account access</span><span>Disputes</span></div></div>
+<section class="section container workflow" id="how-it-works"><div class="section-heading"><p class="eyebrow">FROM AGREEMENT TO UNDERSTANDING</p><h2>A shorter path through<br>the legal text.</h2><p>When the moment calls for it, open the reader and start with the essentials.</p></div><div class="workflow-grid"><article><span class="feature-icon" aria-hidden="true">⌕</span><h3>Find the real agreement</h3><p>Recognize supported legal pages and visible acceptance steps. The reader can follow separate Terms and Privacy links while your original page stays open.</p></article><article><span class="feature-icon" aria-hidden="true">≡</span><h3>Get a quick takeaway</h3><p>Review selected key clauses with risk tags, concern topics, and useful protections when identified. Request a full review when you want to go further.</p></article><article><span class="feature-icon" aria-hidden="true">✓</span><h3>Look at the evidence</h3><p>Click a topic badge to filter related findings. Check the counts, read the quoted passages, and follow the source before making your decision.</p></article></div></section>
+<section class="showcase" id="inside"><div class="container"><div class="showcase-head"><div><p class="eyebrow">BUILT TO BE SCANNED, THEN EXPLORED</p><h2>The essentials first.<br>The context within reach.</h2></div><p>Explore the compact first view, then open the source passages when you want more context. These captures use a sample agreement.</p></div><div class="tabs" role="tablist" aria-label="Explore the extension"><button id="tab-quick" role="tab" aria-selected="true" aria-controls="panel-quick" tabindex="0">Quick takeaway</button><button id="tab-prompt" role="tab" aria-selected="false" aria-controls="panel-prompt" tabindex="-1">Agreement prompt</button><button id="tab-evidence" role="tab" aria-selected="false" aria-controls="panel-evidence" tabindex="-1">Evidence & sources</button><button id="tab-engines" role="tab" aria-selected="false" aria-controls="panel-engines" tabindex="-1">AI setup</button></div><div class="screens"><figure id="panel-quick" role="tabpanel" aria-labelledby="tab-quick"><img src="assets/01-understand-before-you-agree.jpg" width="1280" height="800" alt="Short review of sample terms with concern and protection badges." loading="lazy"><figcaption>Quick review checks selected clauses. Full review is optional and can take longer.</figcaption></figure><figure id="panel-prompt" role="tabpanel" aria-labelledby="tab-prompt" hidden><img src="assets/02-find-the-agreement.jpg" width="1280" height="800" alt="Contextual Read terms prompt on a sample signup page." loading="lazy"><figcaption>Prompts appear on supported policy pages and visible acceptance contexts. Ordinary footer links stay quiet.</figcaption></figure><figure id="panel-evidence" role="tabpanel" aria-labelledby="tab-evidence" hidden><img src="assets/03-follow-the-evidence.jpg" width="1280" height="800" alt="Payments topic selected, showing two findings with original source quotes." loading="lazy"><figcaption>Topic filters narrow the evidence to the findings you want to inspect.</figcaption></figure><figure id="panel-engines" role="tabpanel" aria-labelledby="tab-engines" hidden><img src="assets/04-choose-your-ai.jpg" width="1280" height="800" alt="Actual AI settings offering browser WebLLM, Gemini API, local Ollama, and OpenRouter or compatible endpoints." loading="lazy"><figcaption>Choose where inference runs, connect or download a model, and test a real response before activating it.</figcaption></figure></div></div></section>
+<section class="section container ai-section" id="your-ai"><div class="section-heading"><p class="eyebrow">YOUR AI, YOUR CHOICE</p><h2>Choose where your<br>agreements are read.</h2><p>Download a browser model, connect a local server, or bring an API key. Each model must pass a real legal-text response test before activation.</p></div><div class="engine-grid"><article><span class="engine-kicker">ON YOUR DEVICE</span><h3>Browser WebLLM</h3><p>Download once and cache the model. Supported compact options are under 300 MB.</p><p class="engine-requirement">Requires compatible WebGPU hardware. Download size and GPU memory use are different.</p></article><article><span class="engine-kicker">YOUR LOCAL SERVER</span><h3>Ollama & LM Studio</h3><p>Connect an installed model through Ollama or a compatible localhost server.</p><p class="engine-requirement">Requires a running server. Its own configuration determines whether it uses external services.</p></article><article><span class="engine-kicker">BRING YOUR OWN KEY</span><h3>Cloud APIs</h3><p>Choose Gemini, OpenRouter, or another supported chat-completions-compatible endpoint.</p><p class="engine-requirement">Legal text goes to the selected provider and any upstream model providers. Usage fees may apply.</p></article></div><p class="provider-line">Compatible presets: OpenRouter, OpenAI, Groq, DeepSeek, Mistral, Together AI, and local LM Studio. Native proprietary APIs may need a compatible gateway.</p></section>
+<section class="privacy-band"><div class="container privacy-content"><div><p class="eyebrow">CLEAR ABOUT DATA, TOO</p><h2>Your choice of engine<br>changes where text goes.</h2></div><div><p>Detection happens locally. Browser and localhost inference can keep document processing on your device. Cloud APIs receive the legal text you ask them to review.</p><p>Settings, keys, and cached reviews are stored locally. The extension has no developer-operated analytics or inference relay.</p><a class="text-link" href="/privacy">Read the full privacy policy</a></div></div></section>
+<section class="section container faq" id="questions"><div class="section-heading"><p class="eyebrow">GOOD QUESTIONS</p><h2>Before you get started.</h2></div><div class="faq-list"><details><summary>Does it read every clause?</summary><p>Quick review selects key passages to keep the first takeaway short. Full review is optional and limited to documents the extension can access. Inaccessible, regional, signed-in, PDF, and image-only policies can require manual review. AI can miss or misread a clause.</p></details><details><summary>Will it pop up on every website?</summary><p>Ordinary Terms or Privacy links in a page footer are discovered silently. The prompt is intended for supported legal documents and visible acceptance steps. Search results, templates, and explainer pages are excluded from document assessment.</p></details><details><summary>Can I use it without an API key?</summary><p>Yes. Supported browser WebLLM models run without an account or API key after downloading. You need compatible WebGPU hardware. A local Ollama server is another option; you install and manage its model separately.</p></details><details><summary>What if the model cannot assess a document?</summary><p>The reader explains the failure and offers recovery actions. A keyword preview, if shown, is labeled unassessed. A model must pass a real response test before it can be activated in settings.</p></details><details><summary>Is it legal advice?</summary><p>No. T&C Clarity is an aid to understanding and inspecting agreements. Its findings can be incomplete or incorrect and do not establish that a service is safe. Read the original source and seek qualified advice when needed.</p></details><details><summary>How do I try the latest source build?</summary><p>Download the <a href="https://github.com/Jeethula/tandc/raw/refs/heads/main/tc-clarity-v1.3.3.zip">v1.3.3 extension ZIP</a>, extract it, then use Load unpacked in Chrome’s extension developer settings. For normal installation, use the Chrome Web Store version. The <a href="https://github.com/Jeethula/tandc#readme">repository README</a> includes setup and build instructions.</p></details></div></section>
+<section class="container final-cta"><div><p class="eyebrow">BEFORE THE NEXT CHECKBOX</p><h2>Give the terms<br>a closer look.</h2><p>A small tool for a more informed decision.</p></div><div class="actions"><a class="button light" href="https://chromewebstore.google.com/detail/acdlbippapdgkeddmaabbgfgegahaopo" target="_blank" rel="noopener noreferrer">Open Chrome Web Store</a><a class="source-link" href="https://github.com/Jeethula/tandc">Explore the source on GitHub</a></div></section>
+</main>
+<footer class="container footer"><div class="brand"><img src="assets/icon-48.png" width="32" height="32" alt=""><span>T&C Clarity</span></div><p>Made for understanding. Check the original terms.</p><nav aria-label="Footer"><a href="/privacy">Privacy policy</a><a href="https://github.com/Jeethula/tandc">GitHub</a><a href="mailto:jeeththenthar@gmail.com">Contact</a></nav></footer>
+</body></html>

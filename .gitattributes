@@ -1,0 +1,7 @@
+# Keep generated runtime output readable in source reviews without modifying vendors.
+runtime/webllm.bundle.js linguist-generated=true -diff -whitespace
+runtime/wasm/*.wasm binary linguist-generated=true
+runtime/LOGLEVEL-LICENSE.txt whitespace=cr-at-eol
+*.png binary
+*.jpg binary
+*.zip binary

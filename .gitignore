@@ -1,1 +1,17 @@
-./landing-page
+node_modules/
+.DS_Store
+.env
+.env.*
+!.env.example
+.vercel/
+coverage/
+playwright-report/
+test-results/
+*.log
+
+# Generated website output; source assets are kept in store-assets.
+landing-page/dist/
+
+# Retain only the current Chrome Web Store submission archive.
+*.zip
+!tc-clarity-v1.3.3.zip

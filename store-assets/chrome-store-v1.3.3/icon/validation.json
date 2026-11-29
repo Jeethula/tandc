@@ -1,0 +1,57 @@
+[
+  {
+    "file": "tc-clarity-icon-16.png",
+    "size": 16,
+    "visibleBounds": [
+      2,
+      2,
+      13,
+      13
+    ],
+    "transparentCorner": true
+  },
+  {
+    "file": "tc-clarity-icon-32.png",
+    "size": 32,
+    "visibleBounds": [
+      4,
+      4,
+      27,
+      27
+    ],
+    "transparentCorner": true
+  },
+  {
+    "file": "tc-clarity-icon-48.png",
+    "size": 48,
+    "visibleBounds": [
+      6,
+      6,
+      41,
+      41
+    ],
+    "transparentCorner": true
+  },
+  {
+    "file": "tc-clarity-store-icon-128.png",
+    "size": 128,
+    "visibleBounds": [
+      16,
+      16,
+      111,
+      111
+    ],
+    "transparentCorner": true
+  },
+  {
+    "file": "tc-clarity-icon-512.png",
+    "size": 512,
+    "visibleBounds": [
+      64,
+      64,
+      447,
+      447
+    ],
+    "transparentCorner": true
+  }
+]

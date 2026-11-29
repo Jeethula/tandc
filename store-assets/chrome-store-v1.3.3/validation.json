@@ -1,0 +1,42 @@
+[
+  {
+    "file": "01-understand-before-you-agree.jpg",
+    "width": 1280,
+    "height": 800,
+    "format": "JPEG",
+    "components": 3,
+    "bitsPerComponent": 8,
+    "alpha": false,
+    "bytes": 115133
+  },
+  {
+    "file": "02-find-the-agreement.jpg",
+    "width": 1280,
+    "height": 800,
+    "format": "JPEG",
+    "components": 3,
+    "bitsPerComponent": 8,
+    "alpha": false,
+    "bytes": 103417
+  },
+  {
+    "file": "03-follow-the-evidence.jpg",
+    "width": 1280,
+    "height": 800,
+    "format": "JPEG",
+    "components": 3,
+    "bitsPerComponent": 8,
+    "alpha": false,
+    "bytes": 111203
+  },
+  {
+    "file": "04-choose-your-ai.jpg",
+    "width": 1280,
+    "height": 800,
+    "format": "JPEG",
+    "components": 3,
+    "bitsPerComponent": 8,
+    "alpha": false,
+    "bytes": 130264
+  }
+]

@@ -25,17 +25,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   const retryBtn = document.getElementById('retry-btn');
   
   const resultsSection = document.getElementById('results-section');
-  const riskBadge = document.getElementById('risk-badge');
-  const oneLineSummary = document.getElementById('one-line-summary');
-  const watchOutList = document.getElementById('watch-out-list');
-  const considerList = document.getElementById('consider-list');
   const openSidepanelBtn = document.getElementById('open-sidepanel-btn');
   const resummarizeBtn = document.getElementById('resummarize-btn');
 
   let currentTab = null;
-  let currentApiKey = null;
-  let currentModel = TCGemini.DEFAULT_MODEL;
-  let isTcDetected = false;
+  let requestRunning = false;
+  let lastRecord=null;
 
   // Initialize
   await init();
@@ -62,19 +57,14 @@ document.addEventListener('DOMContentLoaded', async () => {
       return;
     }
 
-    // Check saved API key & settings
-    const settings = await chrome.storage.local.get(['geminiApiKey', 'geminiModel']);
-    currentApiKey = settings.geminiApiKey || null;
-    currentModel = TCGemini.normalizeModelName(settings.geminiModel);
-    if (settings.geminiModel && settings.geminiModel !== currentModel) {
-      await chrome.storage.local.set({ geminiModel: currentModel });
+    const settings = await chrome.storage.local.get(TCProviders.keys);
+    if (!TCProviders.ready(settings)) {
+      TCUI.setup(document.getElementById('setup-state'));
+      actionSection.classList.add('hidden');
+      statusText.textContent = 'Choose an AI reader to get started';
+      return;
     }
-
-    if (!currentApiKey) {
-      noKeyBanner.classList.remove('hidden');
-    } else {
-      noKeyBanner.classList.add('hidden');
-    }
+    noKeyBanner.classList.add('hidden');
 
     // Check tab detection status from service worker
     try {
@@ -84,228 +74,68 @@ document.addEventListener('DOMContentLoaded', async () => {
       });
 
       if (detectionState && detectionState.detected) {
-        isTcDetected = true;
         statusDot.className = 'dot detected';
         statusText.textContent = 'Terms & Conditions detected';
         summarizeBtnText.textContent = 'Summarize Legal Terms';
       } else {
-        isTcDetected = false;
         statusDot.className = 'dot not-detected';
-        statusText.textContent = 'No T&C page detected (Manual mode)';
-        summarizeBtnText.textContent = 'Summarize Page Anyway';
+        statusText.textContent = 'Ready to summarize page';
+        summarizeBtnText.textContent = 'Summarize Page';
       }
     } catch (e) {
-      // fallback
       statusText.textContent = 'Ready to summarize';
     }
 
-    // Check if summary is already cached for this URL
-    const cacheKey = getCacheKey(currentTab.url);
-    const cachedData = await chrome.storage.local.get(cacheKey);
-
-    if (cachedData[cacheKey]) {
-      const record = cachedData[cacheKey];
-      cachedTag.classList.remove('hidden');
-      renderSummary(record.summary);
-      actionSection.classList.add('hidden');
-      resultsSection.classList.remove('hidden');
-    }
+    chrome.storage.onChanged.addListener((changes, area) => {
+      const key = TCAnalysis.cacheKey(currentTab.url);
+      if (area !== 'local') return;
+      if (changes[key]?.newValue) displayRecord(changes[key].newValue);
+      const job = changes[TCAnalysis.stateKey(currentTab.id)]?.newValue;
+      if (job?.state === 'analyzing' && job.url === currentTab.url && job.text) loadingText.textContent = job.text;
+    });
+    await handleSummarize();
   }
 
-  /**
-   * Summarize Handler
-   * @param {boolean} forceRefresh - Ignore cache if true
-   */
-  async function handleSummarize(forceRefresh = false) {
-    const settings = await chrome.storage.local.get(['aiProvider', 'geminiApiKey', 'geminiModel', 'ollamaUrl', 'ollamaModel']);
-    const provider = settings.aiProvider || 'gemini';
-    currentApiKey = settings.geminiApiKey || null;
-    currentModel = TCGemini.normalizeModelName(settings.geminiModel);
-
-    if (provider === 'gemini' && !currentApiKey) {
-      noKeyBanner.classList.remove('hidden');
-      showError('API Key Missing', 'Please add your Google Gemini API key in Options or switch to Local Ollama.');
-      return;
-    }
-
-    const cacheKey = getCacheKey(currentTab.url);
-
-    // If not forcing refresh, check cache first
-    if (!forceRefresh) {
-      const cachedData = await chrome.storage.local.get(cacheKey);
-      if (cachedData[cacheKey]) {
-        renderSummary(cachedData[cacheKey].summary);
-        actionSection.classList.add('hidden');
-        resultsSection.classList.remove('hidden');
-        return;
-      }
-    }
-
-    // Reset UI to loading state
+  async function handleSummarize(forceRefresh = false,mode='quick') {
+    if (!currentTab || requestRunning) return;
+    const settings = await chrome.storage.local.get(TCProviders.keys);
+    if (!TCProviders.ready(settings)) { TCUI.setup(document.getElementById('setup-state')); return; }
+    requestRunning = true;
     errorState.classList.add('hidden');
     resultsSection.classList.add('hidden');
     actionSection.classList.add('hidden');
     loadingState.classList.remove('hidden');
-    loadingText.textContent = 'Extracting page text...';
-
-    let pageData = null;
-
-    // Try messaging content script to extract text
+    loadingText.textContent = 'Finding and reading legal documents...';
+    if(mode==='full'&&lastRecord)displayRecord({...lastRecord,fullReviewRunning:true});
     try {
-      const response = await chrome.tabs.sendMessage(currentTab.id, { action: 'EXTRACT_TEXT' });
-      if (response && response.success) {
-        pageData = response.data;
-      }
+      const record = await TCAnalysis.request(currentTab, forceRefresh,mode);
+      displayRecord(record);
     } catch (err) {
-      // Content script injection fallback using scripting API
-      try {
-        await chrome.scripting.executeScript({
-          target: { tabId: currentTab.id },
-          files: ['lib/extract.js']
-        });
-        const [result] = await chrome.scripting.executeScript({
-          target: { tabId: currentTab.id },
-          func: () => TCExtract.extractText(document)
-        });
-        if (result && result.result) {
-          pageData = {
-            url: currentTab.url,
-            title: currentTab.title,
-            text: result.result.text,
-            charCount: result.result.charCount
-          };
-        }
-      } catch (scriptErr) {
-        showError('Extraction Failed', 'Could not read text content from this page.');
-        return;
-      }
-    }
-
-    if (!pageData || !pageData.text || pageData.text.length < 100) {
-      showError('Page Too Short', 'Page text is too short or clean readable text could not be extracted.');
-      return;
-    }
-
-    const providerLabel = provider === 'ollama' ? `Local Ollama (${settings.ollamaModel || 'llama3.2'})` : `Gemini (${currentModel})`;
-    loadingText.textContent = `Analyzing with ${providerLabel}...`;
-
-    await chrome.storage.local.set({
-      analysisState: { state: 'analyzing', url: currentTab.url }
-    });
-
-    try {
-      const summaryResult = await TCGemini.summarize({
-        provider,
-        text: pageData.text,
-        apiKey: currentApiKey,
-        model: currentModel,
-        ollamaUrl: settings.ollamaUrl,
-        ollamaModel: settings.ollamaModel
-      });
-
-      // Save to chrome.storage.local cache
-      const cacheRecord = {
-        url: currentTab.url,
-        title: pageData.title || currentTab.title,
-        timestamp: Date.now(),
-        summary: summaryResult
-      };
-
-      await chrome.storage.local.set({
-        [cacheKey]: cacheRecord,
-        activeSummaryKey: cacheKey,
-        activeTabUrl: currentTab.url,
-        analysisState: { state: 'idle' }
-      });
-
-      cachedTag.classList.add('hidden');
-      loadingState.classList.add('hidden');
-      renderSummary(summaryResult);
-      resultsSection.classList.remove('hidden');
-
-    } catch (apiErr) {
-      await chrome.storage.local.set({ analysisState: { state: 'idle' } });
-      loadingState.classList.add('hidden');
-      
-      let title = 'Analysis Failed';
-      let msg = apiErr.message || 'An error occurred while generating summary.';
-      
-      if (msg.includes('INVALID_API_KEY')) {
-        title = 'Invalid API Key';
-        noKeyBanner.classList.remove('hidden');
-      } else if (msg.includes('RATE_LIMIT')) {
-        title = 'Rate Limit Exceeded';
-      }
-
-      showError(title, msg);
-    }
+      showError('Could not complete the assessment', err.message);
+      if (err.message.includes('SETUP_REQUIRED')) TCUI.setup(document.getElementById('setup-state'));
+    } finally { requestRunning = false; }
   }
 
-  /**
-   * Renders summary results in popup
-   */
-  function renderSummary(summary) {
-    // Risk Badge
-    const risk = (summary.overallRisk || 'medium').toLowerCase();
-    riskBadge.className = `risk-badge risk-${risk}`;
-    riskBadge.textContent = `${risk.toUpperCase()} RISK`;
-
-    // One Line Summary
-    oneLineSummary.textContent = summary.oneLineSummary || 'Summary unavailable.';
-
-    // Watch Out Points (Top 3)
-    watchOutList.innerHTML = '';
-    const watchOuts = summary.watchOutPoints || [];
-    if (watchOuts.length === 0) {
-      watchOutList.innerHTML = '<li>No major watch out points detected.</li>';
-    } else {
-      watchOuts.slice(0, 3).forEach(pt => {
-        const li = document.createElement('li');
-        li.innerHTML = `<span class="point-title">${escapeHtml(pt.title)}:</span> ${escapeHtml(pt.detail)}`;
-        watchOutList.appendChild(li);
-      });
-    }
-
-    // Consider Points (Top 3)
-    considerList.innerHTML = '';
-    const considers = summary.considerPoints || [];
-    if (considers.length === 0) {
-      considerList.innerHTML = '<li>No specific key considerations detected.</li>';
-    } else {
-      considers.slice(0, 3).forEach(pt => {
-        const li = document.createElement('li');
-        li.innerHTML = `<span class="point-title">${escapeHtml(pt.title)}:</span> ${escapeHtml(pt.detail)}`;
-        considerList.appendChild(li);
-      });
-    }
+  function displayRecord(record) {
+    if(!record.fullReviewRunning)lastRecord=record;
+    statusDot.className='dot detected';
+    statusText.textContent=record.summary.isLocalEngine?'AI unavailable · keyword scan shown':`Analysis complete · ${(record.sources||[]).length} source document(s)`;
+    loadingState.classList.add('hidden');
+    errorState.classList.add('hidden');
+    actionSection.classList.add('hidden');
+    resultsSection.classList.remove('hidden');
+    if(record.pendingAI)statusText.textContent='First look · AI refining';
+    TCUI.render(document.getElementById('decision-card'),record,{retry:()=>handleSummarize(true),full:()=>handleSummarize(true,'full')});
   }
 
   /**
    * Trigger side panel opening
    */
   async function handleOpenSidePanel() {
-    const cacheKey = getCacheKey(currentTab.url);
-    await chrome.storage.local.set({
-      activeSummaryKey: cacheKey,
-      activeTabUrl: currentTab.url
-    });
-
     try {
-      await chrome.runtime.sendMessage({
-        action: 'OPEN_SIDE_PANEL',
-        tabId: currentTab.id,
-        windowId: currentTab.windowId
-      });
-      window.close(); // Close popup once side panel opens
-    } catch (e) {
-      // Fallback
-      if (chrome.sidePanel && chrome.sidePanel.open) {
-        await chrome.sidePanel.open({ tabId: currentTab.id });
-        window.close();
-      } else {
-        alert('Side panel API unavailable in your browser version.');
-      }
-    }
+      await chrome.sidePanel.open({ tabId: currentTab.id });
+      window.close();
+    } catch (err) { showError('Could not open side panel', err.message); }
   }
 
   /**
@@ -323,21 +153,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   /**
    * Helper: Generate URL hash for storage key
    */
-  function getCacheKey(url) {
-    let clean = url || '';
-    try {
-      const u = new URL(url);
-      clean = u.origin + u.pathname; // exclude query params for cleaner hashing
-    } catch (e) {}
-    
-    let hash = 0;
-    for (let i = 0; i < clean.length; i++) {
-      hash = ((hash << 5) - hash) + clean.charCodeAt(i);
-      hash |= 0;
-    }
-    return `tc_summary_${Math.abs(hash)}`;
-  }
-
   function escapeHtml(str) {
     if (!str) return '';
     return str.replace(/[&<>"']/g, match => {

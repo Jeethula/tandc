@@ -18,24 +18,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   const emptySummarizeBtn = document.getElementById('empty-summarize-btn');
   const analyzingState = document.getElementById('analyzing-state');
   const contentStream = document.getElementById('content-stream');
-  const heroSummaryText = document.getElementById('hero-summary-text');
-  const timestampTag = document.getElementById('timestamp-tag');
-  
-  const watchOutContainer = document.getElementById('watch-out-container');
-  const considerContainer = document.getElementById('consider-container');
   const toast = document.getElementById('toast');
-
-  // Categories accordion containers
-  const catDataCollection = document.getElementById('cat-data-collection');
-  const catDataSharing = document.getElementById('cat-data-sharing');
-  const catUserRights = document.getElementById('cat-user-rights');
-  const catLiability = document.getElementById('cat-liability');
-  const catCancellation = document.getElementById('cat-cancellation');
-  const catDispute = document.getElementById('cat-dispute');
-  const catChanges = document.getElementById('cat-changes');
 
   let currentTab = null;
   let currentSummaryData = null;
+  const pendingUrls = new Set();
 
   // Initialize
   await init();
@@ -46,11 +33,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     exportTextBtn.addEventListener('click', handleExportText);
     openSettingsBtn.addEventListener('click', () => chrome.runtime.openOptionsPage());
     bannerOpenSettingsBtn.addEventListener('click', () => chrome.runtime.openOptionsPage());
-    refreshSummaryBtn.addEventListener('click', handleRefreshSummary);
-    emptySummarizeBtn.addEventListener('click', handleRefreshSummary);
+    refreshSummaryBtn.addEventListener('click', () => handleRefreshSummary(true));
+    emptySummarizeBtn.addEventListener('click', () => handleRefreshSummary(true));
 
-    // Update active tab & load summary
-    await updateActiveTab();
+    // Register listeners before starting asynchronous analysis.
 
     // Listen for storage changes to auto-update live
     chrome.storage.onChanged.addListener((changes, areaName) => {
@@ -73,6 +59,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
       });
     }
+    await updateActiveTab();
   }
 
   async function updateActiveTab() {
@@ -103,56 +90,54 @@ document.addEventListener('DOMContentLoaded', async () => {
       return;
     }
 
-    const currentTabCacheKey = getCacheKey(currentTab.url);
+    const tabAtLoad = currentTab;
+    const currentTabCacheKey = TCAnalysis.cacheKey(currentTab.url);
     const storage = await chrome.storage.local.get([
       currentTabCacheKey,
-      'analysisState',
-      'aiProvider',
-      'geminiApiKey',
-      'geminiModel',
-      'ollamaUrl',
-      'ollamaModel'
+      TCAnalysis.stateKey(currentTab.id),
+      ...TCProviders.keys
     ]);
 
-    const provider = storage.aiProvider || 'gemini';
-    if (provider === 'gemini' && !storage.geminiApiKey) {
-      noKeyBanner.classList.remove('hidden');
-    } else {
+    if (!TCProviders.ready(storage)) {
+      showEmptyState();
+      emptyState.classList.add('hidden');
       noKeyBanner.classList.add('hidden');
-    }
-
-    // Check if AI analysis is currently running or requested for THIS active tab
-    if (storage.analysisState && storage.analysisState.state === 'analyzing' && storage.analysisState.url === currentTab.url) {
-      showAnalyzingState(storage);
-      if (storage.analysisState.autoRun) {
-        await chrome.storage.local.set({
-          analysisState: { state: 'analyzing', url: currentTab.url, autoRun: false }
-        });
-        handleRefreshSummary();
-      }
+      TCUI.setup(document.getElementById('setup-state'));
       return;
     }
+    document.getElementById('setup-state').classList.add('hidden');
+    noKeyBanner.classList.add('hidden');
 
-    // Only show summary if a valid record exists strictly for THIS current tab URL
+    if (currentTab?.id !== tabAtLoad.id || currentTab.url !== tabAtLoad.url) return;
     const record = storage[currentTabCacheKey];
-    if (record && record.summary && record.url === currentTab.url) {
-      currentSummaryData = record;
-      renderFullSummary(currentSummaryData);
-    } else {
+    const storedState = storage[TCAnalysis.stateKey(currentTab.id)];
+    const state=storedState?.analysisVersion===3?storedState:null;
+    if(state?.state==='analyzing'&&state.mode==='full'&&state.url===currentTab.url&&record?.summary&&!record.pendingAI){currentSummaryData=record;renderFullSummary({...record,fullReviewRunning:true});return;}
+    if(record?.pendingAI && state?.state==='analyzing' && state.mode==='quick' && state.url===currentTab.url){currentSummaryData=record;renderFullSummary(record);return;}
+    if (state?.state === 'analyzing' && state.url === currentTab.url && Date.now() - state.updatedAt < 240000) {
+      showAnalyzingState(storage);
+      if (state.text) document.getElementById('analyzing-provider-text').textContent = state.text;
+    } else if (state?.state === 'error' && state.url === currentTab.url) {
       showEmptyState();
+      emptyState.querySelector('p').textContent = state.error;
+    } else if (TCAnalysis.isFresh(record) && record.providerRevision === storage.providerRevision) {
+      currentSummaryData = record;
+      renderFullSummary(record);
+    } else {
+      await handleRefreshSummary(false);
     }
   }
 
   function showAnalyzingState(settings = {}) {
+    currentSummaryData = null;
+    overallRiskBadge.textContent = '';
     emptyState.classList.add('hidden');
     contentStream.classList.add('hidden');
     analyzingState.classList.remove('hidden');
 
-    const provider = settings.aiProvider || 'gemini';
-    const modelLabel = provider === 'ollama' ? `Local Ollama (${settings.ollamaModel || 'llama3.2'})` : `Gemini (${settings.geminiModel || TCGemini.DEFAULT_GEMINI_MODEL})`;
     const providerText = document.getElementById('analyzing-provider-text');
     if (providerText) {
-      providerText.textContent = `Analyzing document clauses with ${modelLabel}...`;
+      providerText.textContent = 'Finding and reading legal documents...';
     }
   }
 
@@ -160,173 +145,32 @@ document.addEventListener('DOMContentLoaded', async () => {
    * Renders the complete structured summary
    */
   function renderFullSummary(record) {
-    const summary = record.summary;
-    if (!summary) {
-      showEmptyState();
-      return;
-    }
-
-    analyzingState.classList.add('hidden');
-    emptyState.classList.add('hidden');
-    contentStream.classList.remove('hidden');
-
-    // Page title / Host update
-    if (record.url) {
-      try {
-        const u = new URL(record.url);
-        pageHost.textContent = u.hostname;
-      } catch (e) {}
-    }
-
-    // Risk Badge
-    const risk = (summary.overallRisk || 'medium').toLowerCase();
-    overallRiskBadge.className = `risk-badge risk-${risk}`;
-    overallRiskBadge.textContent = `${risk.toUpperCase()} RISK`;
-
-    // Hero One-Line Summary
-    heroSummaryText.textContent = summary.oneLineSummary || 'No executive summary provided.';
-
-    // Timestamp
-    if (record.timestamp) {
-      const dateStr = new Date(record.timestamp).toLocaleString();
-      timestampTag.textContent = `Analyzed on ${dateStr}`;
-    }
-
-    // Render Watch Out Points
-    watchOutContainer.innerHTML = '';
-    const watchOuts = summary.watchOutPoints || [];
-    if (watchOuts.length === 0) {
-      watchOutContainer.innerHTML = '<div class="point-card"><p class="point-detail">No severe watch-out items highlighted.</p></div>';
-    } else {
-      watchOuts.forEach(pt => {
-        const card = document.createElement('div');
-        card.className = 'point-card';
-        const sev = (pt.severity || 'medium').toLowerCase();
-        card.innerHTML = `
-          <div class="point-header">
-            <span class="point-title">${escapeHtml(pt.title)}</span>
-            <span class="severity-pill sev-${sev}">${sev}</span>
-          </div>
-          <p class="point-detail">${escapeHtml(pt.detail)}</p>
-        `;
-        watchOutContainer.appendChild(card);
-      });
-    }
-
-    // Render Consider Points
-    considerContainer.innerHTML = '';
-    const considers = summary.considerPoints || [];
-    if (considers.length === 0) {
-      considerContainer.innerHTML = '<div class="point-card"><p class="point-detail">No specific key considerations highlighted.</p></div>';
-    } else {
-      considers.forEach(pt => {
-        const card = document.createElement('div');
-        card.className = 'point-card';
-        card.innerHTML = `
-          <div class="point-header">
-            <span class="point-title">${escapeHtml(pt.title)}</span>
-          </div>
-          <p class="point-detail">${escapeHtml(pt.detail)}</p>
-        `;
-        considerContainer.appendChild(card);
-      });
-    }
-
-    // Render Categories Deep-Dive
-    const cats = summary.categories || {};
-    catDataCollection.textContent = cats.dataCollection || 'No data collection details extracted.';
-    catDataSharing.textContent = cats.dataSharing || 'No data sharing details extracted.';
-    catUserRights.textContent = cats.userRights || 'No user rights details extracted.';
-    catLiability.textContent = cats.liability || 'No liability details extracted.';
-    catCancellation.textContent = cats.cancellationRefunds || 'No cancellation/refund details extracted.';
-    catDispute.textContent = cats.disputeResolution || 'No dispute resolution details extracted.';
-    catChanges.textContent = cats.changesToTerms || 'No terms change notice details extracted.';
+    analyzingState.classList.add('hidden');emptyState.classList.add('hidden');contentStream.classList.remove('hidden');
+    TCUI.render(document.getElementById('decision-card'),record,{retry:()=>handleRefreshSummary(true),full:()=>handleRefreshSummary(true,'full')});
   }
 
   /**
    * Refresh / Re-summarize Active Tab
    */
-  async function handleRefreshSummary() {
-    if (!currentTab || !currentTab.id) return;
-    
-    showToast('Extracting & analyzing active page...');
-    
-    const settings = await chrome.storage.local.get(['aiProvider', 'geminiApiKey', 'geminiModel', 'ollamaUrl', 'ollamaModel']);
-    const provider = settings.aiProvider || 'gemini';
-
-    if (provider === 'gemini' && !settings.geminiApiKey) {
-      showToast('API Key missing. Please set in Options.');
-      chrome.runtime.openOptionsPage();
-      return;
-    }
-
+  async function handleRefreshSummary(force = true,mode='quick') {
+    if (!currentTab?.id) return;
+    const tab = { ...currentTab };
+    const identity = `${tab.id}:${tab.url}:${mode}`;
+    if (pendingUrls.has(identity)) return;
+    pendingUrls.add(identity);
+    if(mode==='full'&&currentSummaryData)renderFullSummary({...currentSummaryData,fullReviewRunning:true});else showAnalyzingState();
     try {
-      // Set analyzing state immediately
-      await chrome.storage.local.set({
-        analysisState: { state: 'analyzing', url: currentTab.url }
-      });
-      showAnalyzingState(settings);
-
-      // Extract text
-      let pageText = '';
-      let pageTitle = currentTab.title;
-
-      try {
-        const response = await chrome.tabs.sendMessage(currentTab.id, { action: 'EXTRACT_TEXT' });
-        if (response && response.success) {
-          pageText = response.data.text;
-          pageTitle = response.data.title;
-        }
-      } catch (e) {
-        const [result] = await chrome.scripting.executeScript({
-          target: { tabId: currentTab.id },
-          func: () => TCExtract.extractText(document)
-        });
-        if (result && result.result) {
-          pageText = result.result.text;
-        }
+      const record = await TCAnalysis.request(tab, force === true,mode);
+      if (currentTab?.id === tab.id && currentTab.url === tab.url && record.url === tab.url) {
+        currentSummaryData = record;
+        renderFullSummary(record);
       }
-
-      if (!pageText || pageText.length < 100) {
-        showToast('Page content too short to analyze.');
-        await chrome.storage.local.set({ analysisState: { state: 'idle' } });
-        showEmptyState();
-        return;
-      }
-
-      const newSummary = await TCGemini.summarize({
-        provider,
-        text: pageText,
-        apiKey: settings.geminiApiKey,
-        model: TCGemini.normalizeModelName(settings.geminiModel),
-        ollamaUrl: settings.ollamaUrl,
-        ollamaModel: settings.ollamaModel
-      });
-
-      const cacheKey = getCacheKey(currentTab.url);
-      const record = {
-        url: currentTab.url,
-        title: pageTitle || currentTab.title,
-        timestamp: Date.now(),
-        summary: newSummary
-      };
-
-      await chrome.storage.local.set({
-        [cacheKey]: record,
-        activeSummaryKey: cacheKey,
-        activeTabUrl: currentTab.url,
-        analysisState: { state: 'idle' }
-      });
-
-      currentSummaryData = record;
-      renderFullSummary(currentSummaryData);
-      showToast('Analysis complete!');
-
     } catch (err) {
-      await chrome.storage.local.set({ analysisState: { state: 'idle' } });
-      showEmptyState();
-      showToast(`Analysis failed: ${err.message || 'Unknown error'}`);
-    }
+      if (currentTab?.id === tab.id && currentTab.url === tab.url) {
+        showEmptyState();
+        emptyState.querySelector('p').textContent = err.message;
+      }
+    } finally { pendingUrls.delete(identity); }
   }
 
   /**
@@ -342,7 +186,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     const textLines = [
       `=== T&C Clarity Summary: ${currentSummaryData.title || pageHost.textContent} ===`,
       `URL: ${currentSummaryData.url}`,
-      `Overall Risk: ${(s.overallRisk || 'medium').toUpperCase()}`,
+      ...(currentSummaryData.sources || []).map(source => `Source: ${source.url}`),
+      ...(currentSummaryData.warnings || []).map(warning => `Incomplete coverage: ${warning}`),
+      s.isLocalEngine ? 'Method: local keyword scan; risk not assessed.' : 'Method: AI analysis.',
+      `Review scope: ${currentSummaryData.mode==='full'?'Full review':'Selected clauses only'}`,
+      `Overall Risk: ${(s.overallRisk || 'unknown').toUpperCase()}`,
+      `Assessment explanation: ${s.assessmentReason || 'Based on the supplied clauses.'}`,
+      `Engine: ${s.providerLabel || 'Keyword scan'}`,
       `Date: ${new Date(currentSummaryData.timestamp).toLocaleString()}`,
       ``,
       `EXECUTIVE SUMMARY:`,
@@ -388,8 +238,14 @@ document.addEventListener('DOMContentLoaded', async () => {
       `==================================================`,
       `Document: ${currentSummaryData.title || 'Legal Document'}`,
       `URL: ${currentSummaryData.url}`,
+      ...(currentSummaryData.sources || []).map(source => `Source: ${source.url}`),
+      ...(currentSummaryData.warnings || []).map(warning => `Incomplete coverage: ${warning}`),
+      s.isLocalEngine ? 'Method: local keyword scan; risk not assessed.' : 'Method: AI analysis.',
       `Date Analyzed: ${new Date(currentSummaryData.timestamp).toLocaleString()}`,
-      `Overall Risk: ${(s.overallRisk || 'medium').toUpperCase()}`,
+      `Review scope: ${currentSummaryData.mode==='full'?'Full review':'Selected clauses only'}`,
+      `Overall Risk: ${(s.overallRisk || 'unknown').toUpperCase()}`,
+      `Assessment explanation: ${s.assessmentReason || 'Based on the supplied clauses.'}`,
+      `Engine: ${s.providerLabel || 'Keyword scan'}`,
       `--------------------------------------------------`,
       ``,
       `[EXECUTIVE SUMMARY]`,
@@ -436,6 +292,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   function showEmptyState() {
+    currentSummaryData = null;
+    overallRiskBadge.textContent = '';
     analyzingState.classList.add('hidden');
     contentStream.classList.add('hidden');
     emptyState.classList.remove('hidden');
@@ -447,20 +305,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     setTimeout(() => {
       toast.classList.add('hidden');
     }, 3000);
-  }
-
-  function getCacheKey(url) {
-    let clean = url || '';
-    try {
-      const u = new URL(url);
-      clean = u.origin + u.pathname;
-    } catch (e) {}
-    let hash = 0;
-    for (let i = 0; i < clean.length; i++) {
-      hash = ((hash << 5) - hash) + clean.charCodeAt(i);
-      hash |= 0;
-    }
-    return `tc_summary_${Math.abs(hash)}`;
   }
 
   function escapeHtml(str) {

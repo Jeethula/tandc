@@ -1,16 +1,19 @@
 {
   "manifest_version": 3,
   "name": "T&C Clarity - Terms & Privacy Summarizer",
-  "version": "1.0.0",
-  "description": "Auto-detects Terms & Conditions and Privacy Policies, generating instant AI risk scores and summaries using Google Gemini API.",
+  "version": "1.3.3",
+  "description": "Understand Terms and Privacy policies with short risk takeaways, topic filters, source quotes, and your choice of AI.",
   "permissions": [
     "storage",
     "activeTab",
     "scripting",
-    "sidePanel"
+    "sidePanel",
+    "offscreen",
+    "unlimitedStorage"
   ],
   "host_permissions": [
-    "<all_urls>"
+    "http://*/*",
+    "https://*/*"
   ],
   "action": {
     "default_popup": "popup/popup.html",
@@ -43,12 +46,13 @@
   },
   "options_page": "options/options.html",
   "content_security_policy": {
-    "extension_pages": "script-src 'self'; object-src 'self'; connect-src 'self' https://generativelanguage.googleapis.com http://localhost:11434 http://127.0.0.1:11434"
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'; worker-src 'self'; connect-src 'self' https: https://huggingface.co https://*.huggingface.co https://*.hf.co http://localhost:* http://127.0.0.1:* http://[::1]:*"
   },
   "icons": {
     "16": "icons/icon-16.png",
     "32": "icons/icon-32.png",
     "48": "icons/icon-48.png",
     "128": "icons/icon-128.png"
-  }
+  },
+  "minimum_chrome_version": "116"
 }

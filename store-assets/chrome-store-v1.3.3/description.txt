@@ -1,0 +1,24 @@
+Understand the terms before you click “I agree.”
+
+T&C Clarity helps you review Terms of Service and Privacy Policies without starting with pages of legal text. Get a short takeaway, see potential concerns and useful protections, then open the original clauses when you want more context.
+
+WHAT YOU CAN DO
+
+• Find the agreement: get a contextual prompt on supported legal pages and visible acceptance steps. The reader can follow separate Terms or Privacy links.
+• Start with the essentials: Quick review checks selected key clauses and presents risk tags and up to three concern topics.
+• Explore the evidence: see finding counts, click a topic badge, and filter the related findings and source passages.
+• Go deeper when needed: request an optional full review of available documents. Copy the summary or export it as text.
+• Choose your AI: use a cached browser WebLLM model, a local Ollama server, Gemini with your own API key, or OpenRouter and other chat-completions-compatible APIs.
+• Test before use: load a model list or enter an exact model ID, then run a real legal-text response test. If an assessment cannot finish, the reader explains why and provides recovery actions.
+
+WHY INSTALL IT?
+
+When you are signing up for a service, starting a subscription, or checking a privacy policy, T&C Clarity gives you a shorter place to begin. Review topics such as data use, recurring payments, refunds, account access, content rights, and disputes, while keeping the source wording within reach.
+
+SETUP AND PRIVACY
+
+Choose an AI engine and complete its response test once. Browser models need a compatible WebGPU device and an initial download; supported compact options are under 300 MB. Local Ollama requires a running server and an installed model. Cloud APIs require your own credentials and may charge usage fees.
+
+Browser WebLLM and localhost models process inference on your device. When you choose a cloud API, extracted legal text is sent to that provider; OpenRouter may route it to upstream model providers. API keys, settings, and cached summaries are stored locally in the extension. Model availability, speed, and quality depend on your device and provider.
+
+Quick review checks selected clauses and can miss important terms. Full review is limited to the documents the extension can access. AI findings may be incomplete or incorrect. T&C Clarity helps you understand and inspect agreements; it does not provide legal advice or guarantee that a service is safe.

@@ -1,16 +1,17 @@
-# React + Vite
+# Product website
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Static T&C Clarity landing page and dedicated privacy policy. Product imagery comes from the current store assets; deployment copies those assets rather than maintaining duplicate source images.
 
-Currently, two official plugins are available:
+From the repository root:
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```sh
+npm run build:site
+```
 
-## React Compiler
+Output: `landing-page/dist/`. The home page is `/`; the dedicated policy is `/privacy` (or `/privacy.html` on a basic static server).
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+For Vercel, import the repository with **Root Directory = repository root**, not `landing-page`. The root `vercel.json` builds this site without dependency installation and serves only `landing-page/dist`. Do not change the output directory to the repository root: extension source and package files are not website build output.
 
-## Expanding the Oxlint configuration
+For local preview, run `npm run preview:site` after building. Open `http://127.0.0.1:8787`; the helper supports `/privacy`. Stop it with Ctrl+C.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+The page uses no analytics, external fonts, remote scripts, or third-party embeds. `site.js` only handles mobile navigation and accessible product screenshot tabs. The policy page works without JavaScript.

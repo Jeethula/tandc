@@ -4,8 +4,8 @@
 
 **T&C Clarity** is architected on a strict zero-telemetry, client-side first foundation:
 - **Local Key Storage**: API keys are stored exclusively in `chrome.storage.local`.
-- **Direct API Routing**: API calls are routed directly from your browser to Google's official Gemini endpoint or your localhost (Ollama).
-- **No Third-Party Analytics**: Zero logging, tracking scripts, telemetry, or remote proxy servers.
+- **Direct API Routing**: API calls are routed directly from your browser to your selected cloud provider or configured localhost model server. OpenRouter can route requests to upstream model providers.
+- **No Third-Party Analytics**: No developer-operated analytics, tracking scripts, telemetry, or inference relay. Provider and hosting logs are governed by their own terms.
 
 ---
 
@@ -15,8 +15,8 @@ We release security patches and updates for the active version of the extension:
 
 | Version | Supported          |
 | ------- | ------------------ |
-| 2.x     | :white_check_mark: |
-| < 2.0   | :x:                |
+| 1.3.3 (current source) | :white_check_mark: |
+| Older versions | Update to the current release when available |
 
 ---
 

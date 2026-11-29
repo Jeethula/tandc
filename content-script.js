@@ -6,9 +6,15 @@
 (function () {
   'use strict';
 
+  if (window.__tcClarityInstalled) return;
+  window.__tcClarityInstalled = true;
   let lastEvaluatedUrl = '';
   let debounceTimer = null;
   let floatingHostEl = null;
+  let warmedUrl='';
+  const rememberedPrompts=new Set();
+  function remembered(key){if(rememberedPrompts.has(key))return true;try{return !!sessionStorage.getItem(key);}catch(_){return false;}}
+  function remember(key){rememberedPrompts.add(key);try{sessionStorage.setItem(key,'1');}catch(_){}}
 
   /**
    * Bulletproof check for valid Extension Context.
@@ -54,42 +60,17 @@
         return;
       }
 
-      // 1. Evaluate full page legal text indicators
-      const title = document.title || '';
-      const headings = Array.from(document.querySelectorAll('h1, h2'))
-        .map(h => h.innerText ? h.innerText.trim() : '')
-        .filter(Boolean);
-      const bodySample = document.body ? document.body.innerText.slice(0, 30000) : '';
-
-      const result = window.TCDetect.detect({
-        url: currentUrl,
-        title,
-        headings,
-        bodyText: bodySample
-      });
-
-      const consentMatch = (window.TCDetect && window.TCDetect.detectConsentCheckbox) 
-        ? window.TCDetect.detectConsentCheckbox(document) 
-        : null;
-
-      const isDetected = result.isTC || (consentMatch && consentMatch.found);
-
-      if (isDetected) {
-        safeSendMessage({
-          action: 'TC_DETECTED',
-          details: result
-        });
-
-        const title = (consentMatch && consentMatch.found) ? 'Get AI Clarity Before Accepting' : 'Get Instant AI Clarity';
-        const sub = (consentMatch && consentMatch.found) ? 'Terms & Conditions Checkbox Detected' : 'Terms & Conditions Detected';
-
-        renderFloatingBanner({ title, sub });
-      } else {
-        safeSendMessage({
-          action: 'TC_NOT_DETECTED',
-          details: result
-        });
-      }
+      const page = window.TCDetect.inspect(document, currentUrl);
+      const result = page.detection;
+      const prompt=window.TCDetect.promptContext(document,page);
+      if(prompt.reason==='legal'&&warmedUrl!==currentUrl){warmedUrl=currentUrl;safeSendMessage({action:'PREWARM_MODEL'});}
+      // Discovery stays available through the toolbar without interrupting browsing.
+      const isDetected=result.isTC||page.links.length>0||prompt.reason==='consent';
+      safeSendMessage({action:isDetected?'TC_DETECTED':'TC_NOT_DETECTED',details:{...result,url:currentUrl,links:page.links}});
+      if(isUrlChanged&&floatingHostEl){floatingHostEl.remove();floatingHostEl=null;}
+      if(prompt.show){
+        renderFloatingBanner({title:prompt.reason==='consent'?'Understand Before Accepting':'Read This Site’s Legal Terms',sub:prompt.reason==='consent'?'An agreement is ready to accept':'Legal document detected',promptKey:prompt.key});
+      }else if(floatingHostEl){floatingHostEl.remove();floatingHostEl=null;}
     } catch (err) {
       // Ignore context invalidation gracefully when extension reloads
     }
@@ -102,7 +83,8 @@
     if (!isContextValid()) return;
 
     try {
-      if (sessionStorage.getItem('tc_clarity_floating_dismissed')) return;
+      if (remembered('tc_clarity_dismissed:' + location.href)) return;
+      if(info.promptKey&&remembered(info.promptKey))return;
       if (document.getElementById('tc-clarity-banner-host')) return;
 
       const titleText = info.title || 'Analyze Terms Before Accepting';
@@ -123,10 +105,10 @@
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
             background: #ffffff;
             color: #0f172a;
-            border: 2px solid #2563eb;
+            border: 2px solid #176652;
             border-radius: 14px;
             padding: 12px 16px;
-            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15), 0 12px 28px -4px rgba(37, 99, 235, 0.2), 0 6px 12px -4px rgba(0, 0, 0, 0.08);
+            box-shadow: 0 0 0 3px rgba(23, 102, 82, 0.15), 0 12px 28px -4px rgba(23, 102, 82, 0.2), 0 6px 12px -4px rgba(0, 0, 0, 0.08);
             display: flex;
             align-items: center;
             gap: 14px;
@@ -148,8 +130,8 @@
             width: 36px;
             height: 36px;
             border-radius: 50%;
-            background: #eff6ff;
-            color: #2563eb;
+            background: #eef6f0;
+            color: #176652;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -184,7 +166,7 @@
             flex-shrink: 0;
           }
           .tc-btn-analyze {
-            background: #2563eb;
+            background: #176652;
             color: #ffffff;
             border: none;
             padding: 7px 12px;
@@ -198,7 +180,7 @@
             transition: background 0.15s ease;
           }
           .tc-btn-analyze:hover {
-            background: #1d4ed8;
+            background: #104e3e;
           }
           .tc-btn-dismiss {
             background: transparent;
@@ -228,7 +210,7 @@
             <div class="tc-subtitle">${subText}</div>
           </div>
           <div class="tc-actions">
-            <button class="tc-btn-analyze" id="btn-analyze">✨ Analyze Now</button>
+            <button class="tc-btn-analyze" id="btn-analyze">Read terms</button>
             <button class="tc-btn-dismiss" id="btn-dismiss" title="Dismiss">✕</button>
           </div>
         </div>
@@ -236,39 +218,32 @@
 
       if (document.body) {
         document.body.appendChild(floatingHostEl);
+        if(info.promptKey)remember(info.promptKey);
 
         const banner = shadow.getElementById('banner');
         const analyzeBtn = shadow.getElementById('btn-analyze');
         const dismissBtn = shadow.getElementById('btn-dismiss');
 
         analyzeBtn.addEventListener('click', () => {
-          analyzeBtn.textContent = '⚡ Analyzing...';
+          analyzeBtn.textContent = 'Reading...';
           analyzeBtn.disabled = true;
-
-          try {
-            if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
-              chrome.storage.local.set({
-                analysisState: { state: 'analyzing', url: location.href, autoRun: true }
-              }).catch(() => {});
+          chrome.runtime.sendMessage({ action: 'OPEN_SIDE_PANEL_AND_ANALYZE' }, response => {
+            if (chrome.runtime.lastError || !response?.opened) {
+              shadow.querySelector('.tc-subtitle').textContent = 'Click the extension icon to view analysis or finish AI setup.';
+            } else {
+              dismissBanner();
+              return;
             }
-          } catch (e) {}
-
-          safeSendMessage({ action: 'OPEN_SIDE_PANEL_AND_ANALYZE', url: location.href });
-          safeSendMessage({
-            action: 'TC_DETECTED',
-            details: { confidence: 'high', signals: ['Consent Checkbox Identified'] }
+            analyzeBtn.textContent = 'Open extension';
+            analyzeBtn.disabled = false;
           });
-
-          setTimeout(() => {
-            dismissBanner();
-          }, 1200);
         });
 
         dismissBtn.addEventListener('click', dismissBanner);
 
         function dismissBanner() {
           try {
-            sessionStorage.setItem('tc_clarity_floating_dismissed', '1');
+            remember('tc_clarity_dismissed:' + location.href);
           } catch (e) {}
           if (banner) banner.classList.add('closing');
           setTimeout(() => {
@@ -289,8 +264,9 @@
   function scheduleEvaluation() {
     if (!isContextValid()) return;
     try {
-      if (debounceTimer) clearTimeout(debounceTimer);
+      if (debounceTimer) return;
       debounceTimer = setTimeout(() => {
+        debounceTimer=null;
         if (isContextValid()) {
           evaluatePage();
         }
@@ -318,7 +294,9 @@
         scheduleEvaluation();
       } else {
         for (const mutation of mutations) {
-          if (mutation.addedNodes.length > 0) {
+          if(mutation.target?.closest?.('#tc-clarity-banner-host'))continue;
+          if(mutation.type==='attributes'&&['class','style'].includes(mutation.attributeName)&&!mutation.target.matches('dialog,[role="dialog"],form,main,article,label,[role="checkbox"]')&&!mutation.target.querySelector('h1,h2,dialog,[role="dialog"],input[type="checkbox"],form'))continue;
+          if (mutation.type !== 'childList' || mutation.addedNodes.length > 0 || mutation.removedNodes.length > 0) {
             scheduleEvaluation();
             break;
           }
@@ -331,10 +309,18 @@
 
   if (document.body) {
     try {
-      observer.observe(document.body, { childList: true, subtree: true });
+      observer.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['href','aria-hidden','hidden','class','style','checked','disabled','aria-checked','aria-disabled','open','role','aria-modal'] });
     } catch (e) {}
   }
 
+  // pushState/replaceState do not emit popstate; detect URL-only SPA changes.
+  const routeTimer = setInterval(() => {
+    if (!isContextValid()) { clearInterval(routeTimer); return; }
+    if (location.href !== lastHref) { lastHref = location.href; scheduleEvaluation(); }
+  }, 1000);
+
+  window.addEventListener('scroll',scheduleEvaluation,{passive:true});
+  document.addEventListener('change',scheduleEvaluation,true);
   window.addEventListener('popstate', scheduleEvaluation);
   window.addEventListener('hashchange', scheduleEvaluation);
 
@@ -345,6 +331,17 @@
     if (isContextValid() && chrome.runtime && chrome.runtime.onMessage) {
       chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         if (!isContextValid()) return false;
+
+        if(message.action==='READER_OPENED'){remember('tc_clarity_dismissed:'+location.href);if(floatingHostEl){floatingHostEl.remove();floatingHostEl=null;}sendResponse({success:true});return false;}
+        if (message.action === 'INSPECT_LEGAL_PAGE') {
+          try {
+            sendResponse({ success: true, data: {
+              ...window.TCDetect.inspect(document, location.href),
+              ...window.TCExtract.extractText(document)
+            } });
+          } catch (err) { sendResponse({ success: false, error: err.message }); }
+          return false;
+        }
 
         if (message.action === 'EXTRACT_TEXT') {
           try {

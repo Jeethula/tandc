@@ -1,32 +1,39 @@
-name: CI Build & Validation
+name: Extension validation
 
 on:
   push:
-    branches: [ main ]
+    branches: [main]
   pull_request:
-    branches: [ main ]
 
 jobs:
-  validate-landing-page:
-    name: Build & Validate Landing Page
+  validate:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: 20
-          cache: 'npm'
-          cache-dependency-path: landing-page/package-lock.json
-
-      - name: Install Dependencies
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npm run build:site
+      - name: Validate release metadata and privacy deployment
         run: |
-          cd landing-page
-          npm ci
-
-      - name: Build Landing Page
-        run: |
-          cd landing-page
-          npm run build
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const manifest=JSON.parse(fs.readFileSync('manifest.json'));
+          const pkg=JSON.parse(fs.readFileSync('package.json'));
+          assert.equal(manifest.version,pkg.version);
+          assert.ok(manifest.description.length<=132,'Manifest description exceeds 132 characters');
+          for(const file of Object.values(manifest.icons))assert.ok(fs.existsSync(file),file);
+          const policy=fs.readFileSync('landing-page/privacy.html','utf8');
+          assert.ok(policy.includes('<title>Privacy Policy for T&amp;C Clarity</title>'));
+          assert.ok(!/<script\b/i.test(policy),'Policy should remain standalone');
+          const deploy=JSON.parse(fs.readFileSync('vercel.json'));
+          assert.equal(deploy.outputDirectory,'landing-page/dist');
+          assert.ok(fs.existsSync('landing-page/dist/privacy.html'));
+          assert.ok(fs.existsSync('landing-page/dist/assets/01-understand-before-you-agree.jpg'));
+          assert.ok(fs.existsSync(`tc-clarity-v${manifest.version}.zip`));
+          JS
